@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Transcripto — a retro-styled, in-browser audio transcriber and translator. Supports MP3, MP4, WAV. Multilingual. No server, no upload — runs entirely in your browser.">
+<meta name="theme-color" content="#F4ECD8">
+<title>Transcripto · Retro Audio Transcriber</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   THEME TOKENS
+   ============================================================ */
+:root {
+  --bg: #F4ECD8;
+  --bg-grain: rgba(160, 120, 60, 0.04);
+  --surface: #FAF3E0;
+  --surface-2: #EFE4C8;
+  --surface-3: #E8DBB5;
+  --border: #C9B88A;
+  --border-strong: #A8956B;
+  --text: #2C1810;
+  --text-muted: #6B5B47;
+  --text-subtle: #8B7B5F;
+  --accent: #A0522D;
+  --accent-hover: #8B4513;
+  --accent-soft: rgba(160, 82, 45, 0.12);
+  --secondary: #5D7052;
+  --secondary-soft: rgba(93, 112, 82, 0.15);
+  --shadow-sm: 0 1px 2px rgba(44, 24, 16, 0.06);
+  --shadow: 0 2px 8px rgba(44, 24, 16, 0.08);
+  --shadow-lg: 0 8px 24px rgba(44, 24, 16, 0.12);
+  --error: #B22222;
+  --error-soft: rgba(178, 34, 34, 0.12);
+  --success: #556B2F;
+  --success-soft: rgba(85, 107, 47, 0.15);
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --header-h: 60px;
+  --nav-h: 64px;
+}
+[data-theme="dark"] {
+  --bg: #1A1410;
+  --bg-grain: rgba(255, 220, 160, 0.025);
+  --surface: #2A2018;
+  --surface-2: #352922;
+  --surface-3: #3F3128;
+  --border: #5D4A38;
+  --border-strong: #7A6248;
+  --text: #F4ECD8;
+  --text-muted: #B8A68A;
+  --text-subtle: #8B7B5F;
+  --accent: #D28452;
+  --accent-hover: #DEB887;
+  --accent-soft: rgba(210, 132, 82, 0.18);
+  --secondary: #8FBC8F;
+  --secondary-soft: rgba(143, 188, 143, 0.18);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --error: #CD5C5C;
+  --error-soft: rgba(205, 92, 92, 0.2);
+  --success: #9ACD32;
+  --success-soft: rgba(154, 205, 50, 0.2);
+}
+
+/* ============================================================
+   RESET
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 20% 30%, var(--bg-grain) 0%, transparent 50%),
+    radial-gradient(circle at 80% 70%, var(--bg-grain) 0%, transparent 50%);
+  color: var(--text);
+  line-height: 1.5;
+  font-size: 15px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  transition: background-color 0.3s ease, color 0.3s ease;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: none; }
+input, select { outline: none; }
+::selection { background: var(--accent-soft); }
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+.app {
+  max-width: 640px;
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+}
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+.header {
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-mark {
+  width: 32px; height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--surface);
+  display: grid;
+  place-items: center;
+  font-family: 'Special Elite', monospace;
+  font-size: 18px;
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--accent-hover);
+}
+.brand-name {
+  font-family: 'Special Elite', monospace;
+  font-size: 18px;
+  color: var(--text);
+  letter-spacing: 0.5px;
+}
+.brand-sub {
+  font-size: 10px;
+  color: var(--text-subtle);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-top: -2px;
+}
+.header-actions { display: flex; gap: 8px; align-items: center; }
+.icon-btn {
+  width: 38px; height: 38px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  transition: all 0.2s ease;
+}
+.icon-btn:hover {
+  background: var(--surface-2);
+  color: var(--accent);
+  border-color: var(--border-strong);
+}
+.icon-btn:active { transform: scale(0.96); }
+.icon-btn svg { width: 18px; height: 18px; }
+
+/* ============================================================
+   MAIN
+   ============================================================ */
+.main {
+  flex: 1;
+  padding: 20px 20px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.hero {
+  text-align: center;
+  padding: 8px 0 4px;
+}
+.hero-title {
+  font-family: 'Special Elite', monospace;
+  font-size: 28px;
+  line-height: 1.2;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.hero-title .accent { color: var(--accent); }
+.hero-sub {
+  font-size: 14px;
+  color: var(--text-muted);
+  max-width: 380px;
+  margin: 0 auto;
+}
+.hero-badges {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.badge {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  padding: 4px 10px;
+  border-radius: 100px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.badge .dot {
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--success);
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+/* ============================================================
+   CARD
+   ============================================================ */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+.card-title {
+  font-family: 'Special Elite', monospace;
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-title .num {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'Inter', sans-serif;
+}
+
+/* ============================================================
+   DROPZONE
+   ============================================================ */
+.dropzone {
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius);
+  padding: 32px 20px;
+  text-align: center;
+  transition: all 0.25s ease;
+  background: var(--bg);
+  cursor: pointer;
+  position: relative;
+}
+.dropzone:hover, .dropzone.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  transform: translateY(-1px);
+}
+.dropzone.dragover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  transform: scale(1.01);
+}
+.dropzone-icon {
+  width: 48px; height: 48px;
+  margin: 0 auto 12px;
+  color: var(--accent);
+}
+.dropzone-icon svg { width: 100%; height: 100%; }
+.dropzone-text {
+  font-family: 'Special Elite', monospace;
+  font-size: 15px;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.dropzone-hint {
+  font-size: 12px;
+  color: var(--text-subtle);
+}
+.dropzone-formats {
+  margin-top: 12px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.format-chip {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+#fileInput { display: none; }
+
+/* File info */
+.file-info {
+  margin-top: 14px;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.file-info.visible { display: flex; }
+.file-icon {
+  width: 36px; height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.file-icon svg { width: 18px; height: 18px; }
+.file-meta { flex: 1; min-width: 0; }
+.file-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.file-details {
+  font-size: 11px;
+  color: var(--text-subtle);
+  font-family: 'IBM Plex Mono', monospace;
+  margin-top: 2px;
+}
+.file-remove {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+.file-remove:hover { background: var(--error-soft); color: var(--error); }
+.file-remove svg { width: 14px; height: 14px; }
+
+/* ============================================================
+   OPTIONS GRID
+   ============================================================ */
+.options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.option-group { display: flex; flex-direction: column; gap: 6px; }
+.option-group.full { grid-column: 1 / -1; }
+.option-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  font-family: 'IBM Plex Mono', monospace;
+}
+.option-control {
+  position: relative;
+}
+.select-wrap {
+  position: relative;
+}
+.select-wrap::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 8px; height: 8px;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  transform: translateY(-75%) rotate(45deg);
+  pointer-events: none;
+}
+select, .text-input {
+  width: 100%;
+  padding: 10px 32px 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 14px;
+  font-family: 'Inter', sans-serif;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+select:hover, .text-input:hover { border-color: var(--border-strong); }
+select:focus, .text-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.option-hint {
+  font-size: 11px;
+  color: var(--text-subtle);
+  margin-top: 2px;
+}
+
+/* Task segmented control */
+.segmented {
+  display: flex;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  gap: 3px;
+}
+.segmented button {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  transition: all 0.2s ease;
+  font-family: 'Inter', sans-serif;
+}
+.segmented button.active {
+  background: var(--accent);
+  color: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.segmented button:not(.active):hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: 14px;
+  transition: all 0.2s ease;
+  font-family: 'Inter', sans-serif;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  user-select: none;
+}
+.btn:active { transform: scale(0.98); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary {
+  background: var(--accent);
+  color: #FAF3E0;
+  border-color: var(--accent-hover);
+  box-shadow: var(--shadow-sm);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
+}
+.btn-secondary {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--surface-3);
+  border-color: var(--border-strong);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--text-muted);
+  border-color: transparent;
+}
+.btn-ghost:hover { background: var(--surface-2); color: var(--text); }
+.btn svg { width: 16px; height: 16px; }
+.btn-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+.btn-row .btn { flex: 1; }
+
+/* ============================================================
+   PROGRESS
+   ============================================================ */
+.progress-section {
+  display: none;
+  margin-top: 16px;
+  padding: 14px 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.progress-section.visible { display: block; }
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.progress-status {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.spinner {
+  width: 14px; height: 14px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.progress-pct {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.progress-bar {
+  height: 6px;
+  background: var(--surface-3);
+  border-radius: 100px;
+  overflow: hidden;
+  position: relative;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--secondary));
+  border-radius: 100px;
+  width: 0%;
+  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+}
+.progress-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  animation: shimmer 1.5s infinite;
+}
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* ============================================================
+   RESULTS
+   ============================================================ */
+.results-section { display: none; }
+.results-section.visible { display: block; }
+.results-toolbar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.results-toolbar .btn { padding: 8px 14px; font-size: 13px; }
+.results-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.tab-btn {
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: all 0.2s ease;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.transcript-text {
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  padding: 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  max-height: 400px;
+  overflow-y: auto;
+}
+.transcript-segments {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 400px;
+  overflow-y: auto;
+  padding: 4px;
+}
+.segment {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: background 0.2s ease;
+}
+.segment:hover { background: var(--surface-2); }
+.segment-time {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  font-weight: 500;
+  flex-shrink: 0;
+  padding-top: 2px;
+  min-width: 88px;
+}
+.segment-text {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text);
+  flex: 1;
+}
+.results-meta {
+  display: flex;
+  gap: 14px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--text-muted);
+  flex-wrap: wrap;
+}
+.meta-item { display: flex; gap: 5px; align-items: center; }
+.meta-item strong { color: var(--text); font-weight: 600; }
+
+/* ============================================================
+   HISTORY
+   ============================================================ */
+.history-section { display: none; }
+.history-section.visible { display: block; }
+.history-list { display: flex; flex-direction: column; gap: 10px; }
+.history-empty {
+  text-align: center;
+  padding: 32px 20px;
+  color: var(--text-subtle);
+  font-size: 13px;
+}
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.history-item:hover {
+  border-color: var(--accent);
+  background: var(--surface-2);
+  transform: translateX(2px);
+}
+.history-icon {
+  width: 32px; height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.history-icon svg { width: 16px; height: 16px; }
+.history-meta { flex: 1; min-width: 0; }
+.history-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.history-info {
+  font-size: 11px;
+  color: var(--text-subtle);
+  font-family: 'IBM Plex Mono', monospace;
+  margin-top: 2px;
+}
+.history-preview {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-style: italic;
+}
+.history-delete {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-subtle);
+  flex-shrink: 0;
+  opacity: 0;
+  transition: all 0.2s ease;
+}
+.history-item:hover .history-delete { opacity: 1; }
+.history-delete:hover { background: var(--error-soft); color: var(--error); }
+.history-delete svg { width: 14px; height: 14px; }
+
+/* ============================================================
+   BOTTOM NAV
+   ============================================================ */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 640px;
+  height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: stretch;
+  z-index: 100;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.nav-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--text-subtle);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  transition: color 0.2s ease;
+  position: relative;
+}
+.nav-btn svg { width: 22px; height: 22px; }
+.nav-btn.active { color: var(--accent); }
+.nav-btn.active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 30px; height: 3px;
+  background: var(--accent);
+  border-radius: 0 0 3px 3px;
+}
+.nav-btn:active { transform: scale(0.95); }
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+.toast-container {
+  position: fixed;
+  bottom: calc(var(--nav-h) + 20px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  width: 100%;
+  max-width: 380px;
+  padding: 0 20px;
+}
+.toast {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: toastIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: auto;
+}
+.toast.success { border-left-color: var(--success); }
+.toast.error { border-left-color: var(--error); }
+.toast.info { border-left-color: var(--secondary); }
+.toast svg { width: 16px; height: 16px; flex-shrink: 0; }
+.toast.success svg { color: var(--success); }
+.toast.error svg { color: var(--error); }
+.toast.info svg { color: var(--secondary); }
+.toast.fade-out { animation: toastOut 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes toastOut {
+  to { opacity: 0; transform: translateY(20px); }
+}
+
+/* ============================================================
+   MODAL (About / Help)
+   ============================================================ */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeIn 0.2s ease;
+}
+.modal-backdrop.visible { display: flex; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  max-width: 480px;
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 24px;
+  box-shadow: var(--shadow-lg);
+  animation: modalIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.95) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-title {
+  font-family: 'Special Elite', monospace;
+  font-size: 18px;
+  color: var(--text);
+}
+.modal-body {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.modal-body p { margin-bottom: 12px; }
+.modal-body strong { color: var(--text); }
+.modal-body code {
+  font-family: 'IBM Plex Mono', monospace;
+  background: var(--surface-2);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--accent);
+}
+.modal-body ul { padding-left: 20px; margin-bottom: 12px; }
+.modal-body li { margin-bottom: 6px; }
+
+/* ============================================================
+   SECTIONS VISIBILITY (for nav)
+   ============================================================ */
+.page { display: none; }
+.page.active { display: flex; flex-direction: column; gap: 20px; }
+
+/* ============================================================
+   SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 100px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 480px) {
+  .options-grid { grid-template-columns: 1fr; }
+  .hero-title { font-size: 24px; }
+  .main { padding: 16px 16px 28px; }
+  .card { padding: 16px; }
+}
+@media (min-width: 700px) {
+  .app { box-shadow: var(--shadow-lg); }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============ HEADER ============ -->
+  <header class="header">
+    <div class="brand">
+      <div class="brand-mark">T</div>
+      <div>
+        <div class="brand-name">Transcripto</div>
+        <div class="brand-sub">Retro · v1.0</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="aboutBtn" aria-label="About" title="About">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      </button>
+      <button class="icon-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle dark mode">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+
+    <!-- =========== TRANSCRIBE PAGE =========== -->
+    <div class="page active" id="page-transcribe">
+
+      <div class="hero">
+        <h1 class="hero-title">Transcribe &amp; Translate <span class="accent">audio</span></h1>
+        <p class="hero-sub">Drop an audio file. Whisper runs entirely in your browser — no uploads, no servers, no API keys.</p>
+        <div class="hero-badges">
+          <span class="badge"><span class="dot"></span>Runs locally</span>
+          <span class="badge">99+ languages</span>
+          <span class="badge">MP3 · WAV · MP4</span>
+        </div>
+      </div>
+
+      <!-- STEP 1: UPLOAD -->
+      <section class="card">
+        <div class="card-title"><span class="num">1</span> Choose Audio File</div>
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload audio file">
+          <div class="dropzone-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <div class="dropzone-text">Drop file or click to browse</div>
+          <div class="dropzone-hint">Audio or video file up to ~100MB</div>
+          <div class="dropzone-formats">
+            <span class="format-chip">MP3</span>
+            <span class="format-chip">WAV</span>
+            <span class="format-chip">M4A</span>
+            <span class="format-chip">MP4</span>
+            <span class="format-chip">OGG</span>
+            <span class="format-chip">FLAC</span>
+          </div>
+        </div>
+        <input type="file" id="fileInput" accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.mov,.ogg,.flac,.aac">
+        <div class="file-info" id="fileInfo">
+          <div class="file-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </div>
+          <div class="file-meta">
+            <div class="file-name" id="fileName">file.mp3</div>
+            <div class="file-details" id="fileDetails">0 KB · 0:00</div>
+          </div>
+          <button class="file-remove" id="fileRemove" aria-label="Remove file">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 2: OPTIONS -->
+      <section class="card">
+        <div class="card-title"><span class="num">2</span> Settings</div>
+        <div class="options-grid">
+          <div class="option-group">
+            <label class="option-label" for="modelSelect">Model</label>
+            <div class="select-wrap">
+              <select id="modelSelect">
+                <option value="tiny">Tiny · Fast</option>
+                <option value="base" selected>Base · Balanced</option>
+                <option value="small">Small · Accurate</option>
+              </select>
+            </div>
+            <div class="option-hint" id="modelHint">~77MB · multilingual</div>
+          </div>
+          <div class="option-group">
+            <label class="option-label" for="langSelect">Language</label>
+            <div class="select-wrap">
+              <select id="langSelect">
+                <option value="auto">Auto-detect</option>
+                <option value="en">English</option>
+                <option value="zh">Chinese</option>
+                <option value="es">Spanish</option>
+                <option value="hi">Hindi</option>
+                <option value="ar">Arabic</option>
+                <option value="fr">French</option>
+                <option value="de">German</option>
+                <option value="ja">Japanese</option>
+                <option value="ko">Korean</option>
+                <option value="ru">Russian</option>
+                <option value="pt">Portuguese</option>
+                <option value="it">Italian</option>
+                <option value="nl">Dutch</option>
+                <option value="tr">Turkish</option>
+                <option value="pl">Polish</option>
+                <option value="uk">Ukrainian</option>
+                <option value="vi">Vietnamese</option>
+                <option value="th">Thai</option>
+                <option value="id">Indonesian</option>
+                <option value="ms">Malay</option>
+                <option value="fil">Filipino</option>
+                <option value="hi">Hindi</option>
+                <option value="bn">Bengali</option>
+                <option value="ta">Tamil</option>
+                <option value="ur">Urdu</option>
+                <option value="fa">Persian</option>
+                <option value="he">Hebrew</option>
+                <option value="sv">Swedish</option>
+                <option value="no">Norwegian</option>
+                <option value="da">Danish</option>
+                <option value="fi">Finnish</option>
+                <option value="cs">Czech</option>
+                <option value="el">Greek</option>
+                <option value="ro">Romanian</option>
+                <option value="hu">Hungarian</option>
+              </select>
+            </div>
+            <div class="option-hint">Source language</div>
+          </div>
+          <div class="option-group full">
+            <label class="option-label">Task</label>
+            <div class="segmented" id="taskSelect">
+              <button data-task="transcribe" class="active">Transcribe (keep language)</button>
+              <button data-task="translate">Translate → English</button>
+            </div>
+            <div class="option-hint" id="taskHint">Output in the original language</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 3: ACTION + PROGRESS -->
+      <section class="card">
+        <div class="card-title"><span class="num">3</span> Process</div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="transcribeBtn" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span id="transcribeBtnText">Transcribe</span>
+          </button>
+        </div>
+        <div class="progress-section" id="progressSection">
+          <div class="progress-header">
+            <div class="progress-status">
+              <div class="spinner" id="progressSpinner"></div>
+              <span id="progressStatus">Ready</span>
+            </div>
+            <div class="progress-pct" id="progressPct">0%</div>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+      </section>
+
+      <!-- RESULTS -->
+      <section class="card results-section" id="resultsSection">
+        <div class="card-title"><span class="num">✓</span> Result</div>
+        <div class="results-toolbar">
+          <button class="btn btn-secondary" id="copyBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy
+          </button>
+          <button class="btn btn-secondary" id="downloadBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download .txt
+          </button>
+          <button class="btn btn-ghost" id="clearBtn">Clear</button>
+        </div>
+        <div class="results-tabs">
+          <button class="tab-btn active" data-tab="text">Text</button>
+          <button class="tab-btn" data-tab="segments">Segments</button>
+        </div>
+        <div class="tab-panel active" id="tab-text">
+          <div class="transcript-text" id="transcriptText">—</div>
+        </div>
+        <div class="tab-panel" id="tab-segments">
+          <div class="transcript-segments" id="transcriptSegments"></div>
+        </div>
+        <div class="results-meta" id="resultsMeta"></div>
+      </section>
+
+    </div>
+
+    <!-- =========== HISTORY PAGE =========== -->
+    <div class="page" id="page-history">
+      <div class="hero">
+        <h1 class="hero-title">History</h1>
+        <p class="hero-sub">Your previous transcriptions are stored locally on this device.</p>
+      </div>
+      <section class="card history-section visible" id="historyCard">
+        <div class="card-title"><span class="num">⏱</span> Recent Transcriptions</div>
+        <div class="history-list" id="historyList"></div>
+      </section>
+    </div>
+
+    <!-- =========== SETTINGS PAGE =========== -->
+    <div class="page" id="page-settings">
+      <div class="hero">
+        <h1 class="hero-title">Settings</h1>
+        <p class="hero-sub">Preferences are stored locally in your browser.</p>
+      </div>
+      <section class="card">
+        <div class="card-title"><span class="num">⚙</span> Preferences</div>
+        <div class="options-grid">
+          <div class="option-group full">
+            <label class="option-label">Default Model</label>
+            <div class="select-wrap">
+              <select id="defaultModelSelect">
+                <option value="tiny">Tiny · Fast</option>
+                <option value="base">Base · Balanced</option>
+                <option value="small">Small · Accurate</option>
+              </select>
+            </div>
+          </div>
+          <div class="option-group full">
+            <label class="option-label">Theme</label>
+            <div class="segmented" id="themeSelect">
+              <button data-theme="light" class="active">Light</button>
+              <button data-theme="dark">Dark</button>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:16px">
+          <button class="btn btn-secondary" id="clearHistoryBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            Clear History
+          </button>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-title"><span class="num">i</span> About</div>
+        <p style="font-size:13px;color:var(--text-muted);line-height:1.6">
+          <strong style="color:var(--text)">Transcripto</strong> runs Whisper speech recognition entirely in your browser using
+          <code style="font-family:'IBM Plex Mono',monospace;background:var(--surface-2);padding:2px 6px;border-radius:4px;font-size:11px;color:var(--accent)">Transformers.js</code>
+          and WebAssembly. Your audio never leaves your device. First run downloads the model (~40-250MB depending on size); subsequent runs use the cache.
+        </p>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- ============ BOTTOM NAV ============ -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-page="transcribe">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+      <span>Transcribe</span>
+    </button>
+    <button class="nav-btn" data-page="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>History</span>
+    </button>
+    <button class="nav-btn" data-page="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ============ TOAST CONTAINER ============ -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ============ ABOUT MODAL ============ -->
+<div class="modal-backdrop" id="aboutModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">About Transcripto</div>
+      <button class="icon-btn" id="closeAbout" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p><strong>Transcripto</strong> is a single-file, server-free audio transcriber and translator. It runs OpenAI's Whisper model entirely in your browser via <code>Transformers.js</code> and WebAssembly.</p>
+      <p><strong>Privacy:</strong> Your audio is processed locally. Nothing is uploaded to any server.</p>
+      <p><strong>Supported formats:</strong></p>
+      <ul>
+        <li>Audio: MP3, WAV, M4A, OGG, FLAC, AAC</li>
+        <li>Video: MP4, MOV (audio extracted)</li>
+      </ul>
+      <p><strong>Languages:</strong> 99+ languages including English, Chinese, Spanish, Hindi, Arabic, French, German, Japanese, Korean, Russian, Portuguese, and many more.</p>
+      <p><strong>Tasks:</strong></p>
+      <ul>
+        <li><strong>Transcribe</strong> — convert speech to text in the original language</li>
+        <li><strong>Translate</strong> — convert speech to English text</li>
+      </ul>
+      <p><strong>Tip:</strong> First transcription downloads the model (~40MB Tiny, ~77MB Base, ~250MB Small). Subsequent runs use the browser cache and are much faster.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SCRIPT ============ -->
+<script type="module">
+import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
+
+// Allow remote models from HuggingFace CDN
+env.allowLocalModels = false;
+env.useBrowserCache = true;
+
+// ============================================================
+// STATE
+// ============================================================
+const state = {
+  file: null,
+  audioData: null,
+  audioDuration: 0,
+  transcriber: null,
+  currentModel: null,
+  isProcessing: false,
+  currentResult: null,
+  history: JSON.parse(localStorage.getItem('transcripto_history') || '[]')
+};
+
+// ============================================================
+// DOM HELPERS
+// ============================================================
+const $ = (id) => document.getElementById(id);
+const $$ = (sel) => document.querySelectorAll(sel);
+
+const MODEL_INFO = {
+  tiny:  { size: '~40MB',  name: 'Xenova/whisper-tiny',  desc: 'Fastest · lower accuracy' },
+  base:  { size: '~77MB',  name: 'Xenova/whisper-base',  desc: 'Balanced speed & accuracy' },
+  small: { size: '~250MB', name: 'Xenova/whisper-small', desc: 'Slowest · best accuracy' }
+};
+
+// ============================================================
+// THEME
+// ============================================================
+function initTheme() {
+  const saved = localStorage.getItem('transcripto_theme') || 'light';
+  setTheme(saved);
+}
+function setTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('transcripto_theme', theme);
+  // Update theme icon
+  const icon = $('themeIcon');
+  if (theme === 'dark') {
+    icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  } else {
+    icon.innerHTML = '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+  }
+  // Update settings segmented control
+  $$('#themeSelect button').forEach(b => {
+    b.classList.toggle('active', b.dataset.theme === theme);
+  });
+}
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme');
+  setTheme(current === 'light' ? 'dark' : 'light');
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(message, type = 'info', duration = 3000) {
+  const container = $('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  const icons = {
+    success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+    error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
+  };
+  toast.innerHTML = `${icons[type] || icons.info}<span>${message}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add('fade-out');
+    setTimeout(() => toast.remove(), 300);
+  }, duration);
+}
+
+// ============================================================
+// NAVIGATION (pages + bottom nav)
+// ============================================================
+function showPage(pageName) {
+  $$('.page').forEach(p => p.classList.remove('active'));
+  $(`page-${pageName}`).classList.add('active');
+  $$('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.page === pageName));
+  if (pageName === 'history') renderHistory();
+  if (pageName === 'settings') loadSettings();
+  // Scroll to top
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ============================================================
+// FILE HANDLING
+// ============================================================
+const VALID_EXTENSIONS = /\.(mp3|wav|m4a|mp4|mov|ogg|flac|aac|webm|opus)$/i;
+
+function isFileValid(file) {
+  if (!file) return false;
+  if (file.type.startsWith('audio/') || file.type.startsWith('video/')) return true;
+  return VALID_EXTENSIONS.test(file.name);
+}
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function formatTime(seconds) {
+  if (!isFinite(seconds) || seconds < 0) return '0:00';
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${m}:${s.toString().padStart(2, '0')}`;
+}
+
+async function handleFile(file) {
+  if (!file) return;
+  if (!isFileValid(file)) {
+    showToast('Please select an audio or video file (MP3, WAV, M4A, MP4, etc.)', 'error');
+    return;
+  }
+  if (file.size > 200 * 1024 * 1024) {
+    showToast('File too large. Maximum 200MB.', 'error');
+    return;
+  }
+  state.file = file;
+  $('fileName').textContent = file.name;
+  $('fileDetails').textContent = `${formatBytes(file.size)} · decoding...`;
+  $('fileInfo').classList.add('visible');
+  $('transcribeBtn').disabled = true;
+
+  // Decode audio
+  try {
+    const { audioData, duration } = await decodeAudio(file);
+    state.audioData = audioData;
+    state.audioDuration = duration;
+    $('fileDetails').textContent = `${formatBytes(file.size)} · ${formatTime(duration)}`;
+    $('transcribeBtn').disabled = false;
+    showToast('Audio loaded successfully', 'success');
+  } catch (err) {
+    console.error('Decode error:', err);
+    $('fileDetails').textContent = `${formatBytes(file.size)} · decode failed`;
+    showToast('Could not decode audio: ' + (err.message || 'Unknown error'), 'error', 5000);
+  }
+}
+
+async function decodeAudio(file) {
+  const arrayBuffer = await file.arrayBuffer();
+  // Use a temporary AudioContext to decode
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  const tempCtx = new AudioCtx();
+  let decoded;
+  try {
+    decoded = await tempCtx.decodeAudioData(arrayBuffer);
+  } catch (err) {
+    tempCtx.close();
+    throw new Error('Browser cannot decode this format. Try MP3, WAV, or M4A.');
+  }
+  tempCtx.close();
+
+  // Resample to 16kHz mono via OfflineAudioContext
+  const targetRate = 16000;
+  const offlineCtx = new OfflineAudioContext(
+    1,
+    Math.max(1, Math.ceil(decoded.duration * targetRate)),
+    targetRate
+  );
+  const source = offlineCtx.createBufferSource();
+  source.buffer = decoded;
+  source.connect(offlineCtx.destination);
+  source.start();
+  const rendered = await offlineCtx.startRendering();
+  return {
+    audioData: rendered.getChannelData(0),
+    duration: decoded.duration
+  };
+}
+
+function clearFile() {
+  state.file = null;
+  state.audioData = null;
+  state.audioDuration = 0;
+  $('fileInput').value = '';
+  $('fileInfo').classList.remove('visible');
+  $('transcribeBtn').disabled = true;
+}
+
+// ============================================================
+// MODEL LOADING + TRANSCRIPTION
+// ============================================================
+async function loadModel(modelSize) {
+  if (state.transcriber && state.currentModel === modelSize) {
+    return state.transcriber;
+  }
+  // Free previous model
+  if (state.transcriber) {
+    try { state.transcriber.dispose?.(); } catch (e) {}
+    state.transcriber = null;
+  }
+  updateProgress(`Loading ${modelSize} model...`, 30);
+  const modelName = MODEL_INFO[modelSize].name;
+  state.transcriber = await pipeline('automatic-speech-recognition', modelName, {
+    progress_callback: (data) => {
+      if (data.status === 'progress' && data.progress != null) {
+        const pct = 30 + Math.round(data.progress * 0.35);
+        updateProgress(`Downloading model · ${Math.round(data.progress)}%`, pct);
+      } else if (data.status === 'done') {
+        updateProgress('Preparing model...', 65);
+      }
+    }
+  });
+  state.currentModel = modelSize;
+  return state.transcriber;
+}
+
+async function transcribe() {
+  if (!state.audioData) {
+    showToast('Please upload an audio file first', 'error');
+    return;
+  }
+  if (state.isProcessing) return;
+
+  state.isProcessing = true;
+  state.currentResult = null;
+  setProcessingUI(true);
+  $('resultsSection').classList.remove('visible');
+  updateProgress('Starting...', 5);
+
+  try {
+    const modelSize = $('modelSelect').value;
+    const task = $$('#taskSelect button.active')[0].dataset.task;
+    let language = $('langSelect').value;
+    if (language === 'auto') language = null;
+
+    const transcriber = await loadModel(modelSize);
+    updateProgress('Transcribing audio...', 70);
+
+    const output = await transcriber(state.audioData, {
+      language: language,
+      task: task,
+      return_timestamps: true,
+      chunk_length_s: 30,
+      stride_length_s: 5,
+      callback_function: (beams) => {
+        // Optional live update — kept minimal for performance
+      }
+    });
+
+    updateProgress('Finalizing...', 95);
+
+    // Normalize output structure
+    const text = (output.text || '').trim();
+    const chunks = output.chunks || [];
+    const segments = chunks.map(c => ({
+      start: c.timestamp[0] != null ? formatTime(c.timestamp[0]) : '0:00',
+      end: c.timestamp[1] != null ? formatTime(c.timestamp[1]) : '',
+      text: (c.text || '').trim()
+    })).filter(s => s.text);
+
+    state.currentResult = { text, segments, task, language: language || 'auto', model: modelSize };
+
+    updateProgress('Done', 100);
+    displayResults(state.currentResult);
+    saveToHistory(state.file.name, state.currentResult, state.audioDuration);
+    showToast(task === 'translate' ? 'Translation complete' : 'Transcription complete', 'success');
+  } catch (err) {
+    console.error('Transcription error:', err);
+    updateProgress('Error', 0);
+    showToast('Transcription failed: ' + (err.message || 'Unknown error'), 'error', 6000);
+  } finally {
+    state.isProcessing = false;
+    setProcessingUI(false);
+    setTimeout(() => {
+      if (!state.isProcessing) {
+        $('progressSection').classList.remove('visible');
+      }
+    }, 2000);
+  }
+}
+
+function setProcessingUI(processing) {
+  $('transcribeBtn').disabled = processing || !state.audioData;
+  $('transcribeBtnText').textContent = processing ? 'Processing...' : 'Transcribe';
+  $('progressSection').classList.toggle('visible', processing);
+  $('progressSpinner').style.display = processing ? 'block' : 'none';
+  $('fileRemove').disabled = processing;
+  $('modelSelect').disabled = processing;
+  $('langSelect').disabled = processing;
+  $$('#taskSelect button').forEach(b => b.disabled = processing);
+}
+
+function updateProgress(status, pct) {
+  $('progressStatus').textContent = status;
+  $('progressPct').textContent = pct + '%';
+  $('progressFill').style.width = pct + '%';
+}
+
+// ============================================================
+// RESULTS DISPLAY
+// ============================================================
+function displayResults(result) {
+  $('transcriptText').textContent = result.text || '(no speech detected)';
+  const segContainer = $('transcriptSegments');
+  segContainer.innerHTML = '';
+  if (result.segments.length === 0) {
+    segContainer.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-subtle);font-size:13px">No segments available</div>';
+  } else {
+    result.segments.forEach(seg => {
+      const el = document.createElement('div');
+      el.className = 'segment';
+      el.innerHTML = `
+        <div class="segment-time">${seg.start}${seg.end ? ' → ' + seg.end : ''}</div>
+        <div class="segment-text">${escapeHtml(seg.text)}</div>
+      `;
+      segContainer.appendChild(el);
+    });
+  }
+  // Meta
+  const wordCount = (result.text.match(/\S+/g) || []).length;
+  const detectedLang = result.language === 'auto' ? 'auto-detected' : result.language.toUpperCase();
+  $('resultsMeta').innerHTML = `
+    <div class="meta-item"><strong>${wordCount}</strong> words</div>
+    <div class="meta-item"><strong>${result.segments.length}</strong> segments</div>
+    <div class="meta-item">lang: <strong>${detectedLang}</strong></div>
+    <div class="meta-item">model: <strong>${result.model}</strong></div>
+    <div class="meta-item">task: <strong>${result.task}</strong></div>
+  `;
+  $('resultsSection').classList.add('visible');
+  // Scroll into view
+  setTimeout(() => {
+    $('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 100);
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ============================================================
+// HISTORY
+// ============================================================
+function saveToHistory(filename, result, duration) {
+  const item = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    filename,
+    text: result.text,
+    segments: result.segments.slice(0, 50), // cap stored segments
+    task: result.task,
+    language: result.language,
+    model: result.model,
+    duration,
+    timestamp: new Date().toISOString()
+  };
+  state.history.unshift(item);
+  if (state.history.length > 20) state.history = state.history.slice(0, 20);
+  localStorage.setItem('transcripto_history', JSON.stringify(state.history));
+}
+
+function renderHistory() {
+  const list = $('historyList');
+  if (state.history.length === 0) {
+    list.innerHTML = '<div class="history-empty">No transcriptions yet. Process an audio file to see it here.</div>';
+    return;
+  }
+  list.innerHTML = '';
+  state.history.forEach(item => {
+    const el = document.createElement('div');
+    el.className = 'history-item';
+    const date = new Date(item.timestamp);
+    const dateStr = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' · ' +
+                    date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    el.innerHTML = `
+      <div class="history-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      </div>
+      <div class="history-meta">
+        <div class="history-name">${escapeHtml(item.filename)}</div>
+        <div class="history-info">${dateStr} · ${item.task} · ${item.model} · ${formatTime(item.duration || 0)}</div>
+        <div class="history-preview">${escapeHtml((item.text || '').slice(0, 80))}${item.text && item.text.length > 80 ? '…' : ''}</div>
+      </div>
+      <button class="history-delete" data-id="${item.id}" aria-label="Delete">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      </button>
+    `;
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('.history-delete')) return;
+      // Show this transcription in results on the transcribe page
+      showPage('transcribe');
+      setTimeout(() => {
+        displayResults({
+          text: item.text,
+          segments: item.segments,
+          task: item.task,
+          language: item.language,
+          model: item.model
+        });
+      }, 200);
+    });
+    el.querySelector('.history-delete').addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.history = state.history.filter(h => h.id !== item.id);
+      localStorage.setItem('transcripto_history', JSON.stringify(state.history));
+      renderHistory();
+      showToast('Removed from history', 'info');
+    });
+    list.appendChild(el);
+  });
+}
+
+function clearHistory() {
+  if (state.history.length === 0) {
+    showToast('History is already empty', 'info');
+    return;
+  }
+  if (!confirm('Clear all transcription history? This cannot be undone.')) return;
+  state.history = [];
+  localStorage.removeItem('transcripto_history');
+  renderHistory();
+  showToast('History cleared', 'success');
+}
+
+// ============================================================
+// SETTINGS
+// ============================================================
+function loadSettings() {
+  const defaultModel = localStorage.getItem('transcripto_default_model') || 'base';
+  $('defaultModelSelect').value = defaultModel;
+  const theme = localStorage.getItem('transcripto_theme') || 'light';
+  $$('#themeSelect button').forEach(b => b.classList.toggle('active', b.dataset.theme === theme));
+}
+
+// ============================================================
+// COPY / DOWNLOAD
+// ============================================================
+async function copyResult() {
+  if (!state.currentResult) return;
+  try {
+    await navigator.clipboard.writeText(state.currentResult.text);
+    showToast('Copied to clipboard', 'success');
+  } catch (e) {
+    // Fallback
+    const ta = document.createElement('textarea');
+    ta.value = state.currentResult.text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast('Copied to clipboard', 'success'); }
+    catch (e2) { showToast('Copy failed', 'error'); }
+    document.body.removeChild(ta);
+  }
+}
+
+function downloadResult() {
+  if (!state.currentResult) return;
+  const r = state.currentResult;
+  const header = `# Transcripto — Transcription
+# File: ${state.file?.name || 'unknown'}
+# Task: ${r.task}
+# Language: ${r.language}
+# Model: ${r.model}
+# Date: ${new Date().toISOString()}
+# ----------------------------------------
+
+`;
+  let body = r.text;
+  if (r.segments.length > 0) {
+    body += '\n\n--- SEGMENTS ---\n\n';
+    body += r.segments.map(s => `[${s.start}${s.end ? ' → ' + s.end : ''}] ${s.text}`).join('\n');
+  }
+  const blob = new Blob([header + body], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const baseName = (state.file?.name || 'transcript').replace(/\.[^.]+$/, '');
+  a.download = `${baseName}_${r.task}_${Date.now()}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('Downloaded', 'success');
+}
+
+// ============================================================
+// EVENT WIRING
+// ============================================================
+function wireEvents() {
+  // Theme
+  $('themeBtn').addEventListener('click', toggleTheme);
+
+  // About modal
+  $('aboutBtn').addEventListener('click', () => $('aboutModal').classList.add('visible'));
+  $('closeAbout').addEventListener('click', () => $('aboutModal').classList.remove('visible'));
+  $('aboutModal').addEventListener('click', (e) => {
+    if (e.target === $('aboutModal')) $('aboutModal').classList.remove('visible');
+  });
+
+  // File upload — click
+  const dropzone = $('dropzone');
+  dropzone.addEventListener('click', () => $('fileInput').click());
+  dropzone.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      $('fileInput').click();
+    }
+  });
+  $('fileInput').addEventListener('change', (e) => {
+    if (e.target.files[0]) handleFile(e.target.files[0]);
+  });
+
+  // Drag & drop
+  ['dragenter', 'dragover'].forEach(evt => {
+    dropzone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropzone.classList.add('dragover');
+    });
+  });
+  ['dragleave', 'drop'].forEach(evt => {
+    dropzone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (evt === 'dragleave' && e.target !== dropzone) return;
+      dropzone.classList.remove('dragover');
+    });
+  });
+  dropzone.addEventListener('drop', (e) => {
+    const file = e.dataTransfer?.files?.[0];
+    if (file) handleFile(file);
+  });
+
+  // File remove
+  $('fileRemove').addEventListener('click', clearFile);
+
+  // Model select — update hint
+  $('modelSelect').addEventListener('change', (e) => {
+    const m = e.target.value;
+    $('modelHint').textContent = `${MODEL_INFO[m].size} · ${MODEL_INFO[m].desc.split(' · ')[0].toLowerCase()}`;
+  });
+
+  // Task segmented control
+  $$('#taskSelect button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $$('#taskSelect button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const task = btn.dataset.task;
+      $('taskHint').textContent = task === 'translate'
+        ? 'Output in English (translated from source language)'
+        : 'Output in the original language';
+      $('transcribeBtnText').textContent = task === 'translate' ? 'Translate' : 'Transcribe';
+    });
+  });
+
+  // Transcribe button
+  $('transcribeBtn').addEventListener('click', transcribe);
+
+  // Results toolbar
+  $('copyBtn').addEventListener('click', copyResult);
+  $('downloadBtn').addEventListener('click', downloadResult);
+  $('clearBtn').addEventListener('click', () => {
+    state.currentResult = null;
+    $('resultsSection').classList.remove('visible');
+    showToast('Result cleared', 'info');
+  });
+
+  // Results tabs
+  $$('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $$('.tab-btn').forEach(b => b.classList.remove('active'));
+      $$('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      $('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // Bottom nav
+  $$('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => showPage(btn.dataset.page));
+  });
+
+  // Settings
+  $('defaultModelSelect').addEventListener('change', (e) => {
+    localStorage.setItem('transcripto_default_model', e.target.value);
+    $('modelSelect').value = e.target.value;
+    $('modelSelect').dispatchEvent(new Event('change'));
+    showToast('Default model saved', 'success');
+  });
+  $$('#themeSelect button').forEach(btn => {
+    btn.addEventListener('click', () => setTheme(btn.dataset.theme));
+  });
+  $('clearHistoryBtn').addEventListener('click', clearHistory);
+
+  // Keyboard: Escape closes modal
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      $('aboutModal').classList.remove('visible');
+    }
+  });
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  initTheme();
+  // Restore default model from settings
+  const defaultModel = localStorage.getItem('transcripto_default_model') || 'base';
+  $('modelSelect').value = defaultModel;
+  $('modelSelect').dispatchEvent(new Event('change'));
+  wireEvents();
+  // Set initial task hint
+  $('taskHint').textContent = 'Output in the original language';
+}
+
+init();
+</script>
+</body>
+</html>
